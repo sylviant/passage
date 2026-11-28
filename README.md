@@ -41,15 +41,15 @@ npm test
 ## Sécurité
 | Point | Traitement prévu | État |
 |---|---|---|
-| Mots de passe | argon2id, 8 caractères minimum | à faire |
-| Tentatives de connexion | limitation, message identique | à faire |
-| Session | JWT 30 min, révocation à la déconnexion | à faire |
-| Rôles | contrôle côté serveur par middleware | à faire |
-| Cloisonnement | un parent ne lit que ses enfants, testé automatiquement | à faire |
-| Entrées | validation Zod, requêtes paramétrées | à faire |
-| XSS | échappement à l'affichage, aucun HTML brut | à faire |
+| Mots de passe | argon2id, 8 caractères minimum | fait |
+| Tentatives de connexion | limitation, message identique | fait |
+| Session | JWT 30 min, révocation à la déconnexion |  fait |
+| Rôles | contrôle côté serveur par middleware | fait |
+| Cloisonnement | un parent ne lit que ses enfants, testé automatiquement | fait |
+| Entrées | validation Zod, requêtes paramétrées | fait |
+| XSS | échappement à l'affichage, aucun HTML brut | fait |
 | Secrets | variables d'environnement, .env ignoré, .env.example vide | fait |
-| Badge | code tournant à usage unique, vérifié par le serveur | à faire |
+| Badge | code tournant à usage unique, vérifié par le serveur | à fait |
 
 Avec plus de temps : limitation de débit partagée entre instances, rotation des secrets
 de badge, journal d'audit complet, analyse automatique des dépendances.
@@ -69,7 +69,7 @@ de badge, journal d'audit complet, analyse automatique des dépendances.
 - Migrations et données de départ
 - Authentification, rôles, cloisonnement
 
-**À faire, dans cet ordre**
+**À fait, dans cet ordre**
 1. Badges et code tournant, scan hors ligne, synchronisation sans doublon
 2. Fenêtres horaires et détection des anomalies (job planifié)
 3. Messages sortants et plafond par élève
@@ -79,5 +79,75 @@ de badge, journal d'audit complet, analyse automatique des dépendances.
 
 
 
+# Passage : suivi des passages d'élèves par badge
+
+Module réduit de SchoolLogs (test technique Afric'Éduc, sujet B). Badge à code tournant, scan hors ligne, détection d'anomalies, messages aux parents, synthèse assistée par IA.
+
+## Technologies et justification
+- **Node.js 24, Express, TypeScript** : maîtrise de la stack, typage strict, séparation routes / services / repositories.
+- **PostgreSQL (Docker Compose)** : contraintes d'intégrité (clés uniques, CHECK, index partiels) qui portent l'idempotence et l'unicité du badge actif.
+- **Interface HTML/JS sans framework** dans `backend/public` : l'énoncé ne valorise pas l'interface ; une CSP stricte reste possible sans script en ligne.
+- **Vitest + Supertest**, **GitHub Actions**.
+
+## Installation
+```powershell
+docker compose up -d
+Copy-Item .env.example .env      # puis renseigner BADGE_MASTER_KEY (voir le fichier)
+cd backend
+npm ci
+npm run db:setup                 # migrations + données de départ + démonstration
+npm run dev                      # http://localhost:3000
+```
+
+## Comptes de test
+| Rôle | Identifiant | Mot de passe |
+|---|---|---|
+| Responsable | responsable | Resp#Passage26 |
+| Agent de portail | agent1 | Agent#Passage26 |
+| Parent (Amina et Brice) | parent1 | Parent1#Passage26 |
+| Parent (Carine, David, Esther) | parent2 | Parent2#Passage26 |
+
+Comptes de démonstration propres à ce dépôt.
+
+## Tests
+```powershell
+cd backend
+npm test
+```
+Ils couvrent : authentification et verrouillage, rôles, cloisonnement des parents, hachage, code de badge (signature, expiration, rejeu), synchronisation sans doublon (20 scans, interruption), correction d'horloge, détection d'absence, anomalies, plafond de messages, itinéraires, synthèse (aucun chiffre inventé).
+
+## Sécurité
+- Mots de passe hachés en **argon2id**, 8 caractères minimum.
+- **5 échecs** verrouillent le compte ; réponse identique pour identifiant inconnu et mauvais mot de passe.
+- Jeton à durée limitée, **déconnexion effective** (jetons révoqués en base).
+- **Rôles contrôlés par le serveur** (middleware), pas seulement dans l'interface.
+- **Cloisonnement** : un parent obtient 404/403 sur l'élève d'un autre, même en changeant l'identifiant dans l'adresse (testé).
+- Entrées validées côté serveur (zod) ; requêtes toutes paramétrées.
+- **XSS** : tout affichage passe par `textContent`, CSP helmet active, aucun script en ligne.
+- **Badge** : code `v1.<id aléatoire>.<créneau 30 s>.<HMAC>`, aucune donnée nominative, signature vérifiée par le serveur, **usage unique** (clé primaire badge+créneau), refus après expiration.
+- Secrets dans `.env` (ignoré par git) ; `.env.example` sans valeur réelle.
+- **Limites connues** : jeton stocké dans `localStorage` (une XSS le volerait) ; pas de HTTPS en local ; pas de limitation de débit globale, seulement sur la connexion. Avec plus de temps : cookie HttpOnly, HTTPS, rotation des clés, journal d'audit.
+
+## Mode dégradé
+- **Sans réseau** : l'écran de scan fonctionne (Service Worker + file locale) ; les scans partent au retour du réseau.
+- **Sans clé d'API IA, ou service en erreur** : la synthèse est produite par un **gabarit** exact. Le chemin emprunté (`modele`, `gabarit_sans_cle`, `gabarit_apres_echec`, `gabarit_plafond_atteint`) est enregistré en base.
+- Tous les chiffres sont calculés par le code ; la sortie du modèle est refusée si elle contient un nombre absent de ces chiffres.
+- Appels journalisés (horodatage, modèle, tokens, coût estimé), plafond quotidien configurable, cache par empreinte.
+- Fournisseur : API compatible OpenAI (testée avec Groq, `openai/gpt-oss-20b`).
+
+## Ce qui n'est pas terminé
+- [Lecture caméra du QR : à retirer de cette liste si elle fonctionne.]
+- Pas de table `itineraires` : la table `fenetres` porte élève, point, ordre et jours.
+- Pas d'écran pour les exceptions de jour ni pour l'émission d'un badge (API seulement).
+- `journal_audit` (journal des consultations) non réalisé.
+- Envoi réel de SMS non réalisé (interface `FournisseurMessages` prête).
+- Pas de notion de « retard » dans la synthèse : elle compte les passages hors horaire.
+- Un test de synthèse dépend de la configuration locale [à retirer si corrigé].
+- Planificateur : un seul processus ; en production, cron ou file avec verrou.
+
+
+
 **Non prévu faute de temps (à confirmer)**
 - Interface soignée, hébergement, tests exhaustifs
+
+
