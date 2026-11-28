@@ -16,7 +16,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await seed();
   await pool.query("TRUNCATE syntheses, appels_modele");
-  (config as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = "";
+  (config as { LLM_API_KEY: string }).LLM_API_KEY = "";
   await detecterAbsences(REFERENCE);
 });
 afterAll(async () => {
@@ -33,7 +33,7 @@ describe("synthèse : aucun chiffre inventé", () => {
   });
 
   it("un texte du modèle avec un chiffre inventé est refusé et remplacé par le gabarit", async () => {
-    (config as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = "cle-factice";
+    (config as { LLM_API_KEY: string }).LLM_API_KEY = "cle-factice";
     definirAppel(async () => ({ texte: '{"texte":"Aujourd\'hui 99 élèves sont présents dans la classe."}', tIn: 10, tOut: 10 }));
     const s = await synthese("6eA", JOUR);
     expect(s.origine).toBe("gabarit");
@@ -41,7 +41,7 @@ describe("synthèse : aucun chiffre inventé", () => {
   });
 
   it("un texte du modèle fidèle aux chiffres est accepté, et l'appel est journalisé", async () => {
-    (config as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = "cle-factice";
+    (config as { LLM_API_KEY: string }).LLM_API_KEY = "cle-factice";
     const c = await calculerChiffres("6eA", JOUR);
     definirAppel(async () => ({
       texte: JSON.stringify({ texte: `Sur ${c.effectif} élèves, ${c.presents} sont présents et ${c.absences} absences sont signalées.` }),
@@ -49,15 +49,16 @@ describe("synthèse : aucun chiffre inventé", () => {
       tOut: 40,
     }));
     const s = await synthese("6eA", JOUR);
+    expect(s.chemin).toBe("modele");
     expect(s.origine).toBe("modele");
-    const n = (await pool.query("SELECT count(*) FROM appels_modele WHERE statut='ok'")).rows[0].count;
+        const n = (await pool.query("SELECT count(*) FROM appels_modele WHERE statut='ok'")).rows[0].count;
     expect(Number(n)).toBe(1);
     await synthese("6eA", JOUR); // identique : servie depuis la base, pas refacturée
     expect(Number((await pool.query("SELECT count(*) FROM appels_modele")).rows[0].count)).toBe(1);
   });
 
   it("si le service est en erreur, la synthèse reste produite", async () => {
-    (config as { ANTHROPIC_API_KEY: string }).ANTHROPIC_API_KEY = "cle-factice";
+    (config as { LLM_API_KEY: string }).LLM_API_KEY = "cle-factice";
     definirAppel(async () => {
       throw new Error("indisponible");
     });

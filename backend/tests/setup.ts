@@ -20,3 +20,7 @@ process.env.MAX_MESSAGES_PER_STUDENT_PER_DAY = "1";
 // Aucun message réel ni affichage en console pendant les tests.
 const { definirFournisseur } = await import("../src/modules/notifications/provider.js");
 definirFournisseur({ envoyer: async () => undefined });
+
+process.env.LLM_API_KEY = "";
+process.env.SYNTHESE_PLAFOND_APPELS_PAR_JOUR = "20";
+process.env.SYNTHESE_MODELE = "modele-de-test";
