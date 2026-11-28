@@ -307,3 +307,13 @@ setInterval(() => {
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
 majReseau();
 demarrer().catch((err) => message(err.message));
+
+
+$("btn-synth").addEventListener("click", async () => {
+  try {
+    const r = await api("GET", `/api/syntheses?classe=${encodeURIComponent($("synth-classe").value)}&jour=${encodeURIComponent($("synth-jour").value)}`);
+    $("synth-texte").textContent = `${r.texte} (origine : ${r.origine}, chemin : ${r.chemin})`;
+  } catch (err) {
+    message(err.message);
+  }
+});

@@ -16,6 +16,11 @@ const schema = z.object({
       ABSENCE_TOLERANCE_SECONDS: z.coerce.number().int().min(0).default(120),
       ANOMALIE_JOB_INTERVAL_SECONDS: z.coerce.number().int().min(1).default(60),
       MAX_MESSAGES_PER_STUDENT_PER_DAY: z.coerce.number().int().min(0).default(3),
+        ANTHROPIC_API_KEY: z.string().default(""),
+        SYNTHESE_MODELE: z.string().default("claude-haiku-4-5"),
+        SYNTHESE_PLAFOND_APPELS_PAR_JOUR: z.coerce.number().int().min(0).default(20),
+        SYNTHESE_COUT_ENTREE_PAR_MTOK: z.coerce.number().min(0).default(1),
+        SYNTHESE_COUT_SORTIE_PAR_MTOK: z.coerce.number().min(0).default(5),
 });
 
 export const config = schema.parse(process.env);
