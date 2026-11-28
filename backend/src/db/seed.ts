@@ -24,8 +24,9 @@ export async function seed() {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await client.query("TRUNCATE parents_eleves, eleves, utilisateurs, jetons_revoques CASCADE");
-
+    await client.query(
+      "TRUNCATE passages, codes_utilises, badges, points_controle, parents_eleves, eleves, utilisateurs, jetons_revoques CASCADE",
+    );
     const utilisateurs: Record<string, string> = {};
     for (const c of COMPTES_DEMO) {
       const hash = await hashPassword(c.motDePasse);
@@ -49,9 +50,26 @@ export async function seed() {
       ]);
     }
 
+    const badges: Record<string, string> = {};
+    for (const [nom, eleveId] of Object.entries(eleves)) {
+      const b = await client.query("INSERT INTO badges (eleve_id) VALUES ($1) RETURNING id", [eleveId]);
+      badges[nom] = b.rows[0].id;
+    }
+
+    const points = { entree: "", sortie: "" };
+    for (const [cle, libelle] of [
+      ["entree", "Portail principal - entrée"],
+      ["sortie", "Portail principal - sortie"],
+    ] as const) {
+      const p = await client.query(
+        "INSERT INTO points_controle (etablissement, libelle, type) VALUES ('Collège de démonstration', $1, 'portail') RETURNING id",
+        [libelle],
+      );
+      points[cle] = p.rows[0].id;
+    }
     await client.query("COMMIT");
-    return { utilisateurs, eleves };
-  } catch (erreur) {
+    return { utilisateurs, eleves, badges, points };
+      } catch (erreur) {
     await client.query("ROLLBACK");
     throw erreur;
   } finally {

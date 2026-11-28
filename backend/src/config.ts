@@ -8,6 +8,10 @@ const schema = z.object({
   JWT_SECRET: z.string().min(32, "JWT_SECRET doit faire au moins 32 caractères"),
   JWT_TTL_MINUTES: z.coerce.number().int().positive().default(30),
   LOGIN_IP_LIMIT: z.coerce.number().int().positive().default(20),
+    BADGE_MASTER_KEY: z.string().min(32, "BADGE_MASTER_KEY doit faire au moins 32 caractères"),
+    BADGE_CODE_TTL_SECONDS: z.coerce.number().int().min(10).default(30),
+    BADGE_CODE_GRACE_SECONDS: z.coerce.number().int().min(0).default(15),
+    CLOCK_SUSPECT_SECONDS: z.coerce.number().int().positive().default(300),
 });
 
 export const config = schema.parse(process.env);

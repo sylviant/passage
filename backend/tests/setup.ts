@@ -8,3 +8,8 @@ if (!process.env.DATABASE_URL_TEST) {
 }
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST;
 process.env.LOGIN_IP_LIMIT = "1000";
+
+if (!process.env.BADGE_MASTER_KEY) process.env.BADGE_MASTER_KEY = "cle-de-test-jetable-0123456789-abcdefghij";
+process.env.BADGE_CODE_TTL_SECONDS = "30";
+process.env.BADGE_CODE_GRACE_SECONDS = "15";
+process.env.CLOCK_SUSPECT_SECONDS = "300";
