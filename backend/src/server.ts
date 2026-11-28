@@ -1,10 +1,6 @@
-import dotenv from "dotenv";
+import { config } from "./config.js";
 import { createApp } from "./app.js";
 
-dotenv.config({ path: "../.env" });
-
-const port = Number(process.env.PORT ?? 3000);
-
-createApp().listen(port, () => {
-  console.log(`API sur http://localhost:${port}`);
+createApp().listen(config.PORT, () => {
+  console.log(`API sur http://localhost:${config.PORT}`);
 });
