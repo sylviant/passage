@@ -13,3 +13,10 @@ if (!process.env.BADGE_MASTER_KEY) process.env.BADGE_MASTER_KEY = "cle-de-test-j
 process.env.BADGE_CODE_TTL_SECONDS = "30";
 process.env.BADGE_CODE_GRACE_SECONDS = "15";
 process.env.CLOCK_SUSPECT_SECONDS = "300";
+process.env.ECOLE_FUSEAU = "Africa/Douala";
+process.env.ABSENCE_TOLERANCE_SECONDS = "120";
+process.env.MAX_MESSAGES_PER_STUDENT_PER_DAY = "1";
+
+// Aucun message réel ni affichage en console pendant les tests.
+const { definirFournisseur } = await import("../src/modules/notifications/provider.js");
+definirFournisseur({ envoyer: async () => undefined });

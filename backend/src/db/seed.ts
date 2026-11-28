@@ -25,8 +25,10 @@ export async function seed() {
   try {
     await client.query("BEGIN");
     await client.query(
-      "TRUNCATE passages, codes_utilises, badges, points_controle, parents_eleves, eleves, utilisateurs, jetons_revoques CASCADE",
+      `TRUNCATE messages_sortants, anomalies, exceptions_jour, fenetres, passages, codes_utilises, badges,
+                points_controle, parents_eleves, eleves, utilisateurs, jetons_revoques CASCADE`,
     );
+
     const utilisateurs: Record<string, string> = {};
     for (const c of COMPTES_DEMO) {
       const hash = await hashPassword(c.motDePasse);
@@ -67,9 +69,18 @@ export async function seed() {
       );
       points[cle] = p.rows[0].id;
     }
+
+    for (const eleveId of Object.values(eleves)) {
+      await client.query(
+        `INSERT INTO fenetres (eleve_id, point_id, ordre, heure_debut, heure_fin) VALUES
+           ($1, $2, 1, '07:00', '07:45'), ($1, $3, 2, '15:30', '16:15')`,
+        [eleveId, points.entree, points.sortie],
+      );
+    }
+
     await client.query("COMMIT");
     return { utilisateurs, eleves, badges, points };
-      } catch (erreur) {
+  } catch (erreur) {
     await client.query("ROLLBACK");
     throw erreur;
   } finally {

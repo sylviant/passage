@@ -7,6 +7,7 @@ import { badgesRouter } from "./modules/badges/badges.routes.js";
 import { passagesRouter } from "./modules/passages/passages.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
+import { anomaliesRouter, exceptionsRouter, messagesRouter } from "./modules/anomalies/anomalies.routes.js";
 
 const dossierPublic = fileURLToPath(new URL("../public", import.meta.url));
 
@@ -34,6 +35,9 @@ export function createApp() {
   app.use("/api/eleves", studentsRouter);
   app.use("/api/badges", badgesRouter);
   app.use("/api/passages", passagesRouter);
+    app.use("/api/anomalies", anomaliesRouter);
+    app.use("/api/exceptions", exceptionsRouter);
+    app.use("/api/messages", messagesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: "INTROUVABLE" });

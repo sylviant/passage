@@ -1,7 +1,9 @@
 import { config } from "../../config.js";
 import { pool } from "../../db/pool.js";
 import { ForbiddenError } from "../../errors.js";
+import { evaluerApresEnregistrement } from "../anomalies/anomalies.service.js";
 import { creneauValidePour, lireCode } from "../badges/badge-code.js";
+import { envoyerEnAttente } from "../notifications/notifications.service.js";
 import * as repo from "./passages.repository.js";
 
 export interface EvenementScan {
@@ -28,6 +30,7 @@ export async function synchroniser(lot: Lot): Promise<ResultatEvenement[]> {
   for (const ev of lot.evenements) {
     resultats.push(await traiter(lot.appareilId, decalageMs, ev));
   }
+  await envoyerEnAttente().catch((e) => console.error("[messages] envoi impossible", e));
   return resultats;
 }
 
@@ -72,16 +75,35 @@ async function traiter(appareilId: string, decalageMs: number, ev: EvenementScan
       }
     }
 
-    const insere = await repo.inserer(client, {
-      badgeId, eleveId, pointId: ev.pointId, appareilId, evenementLocalId: id,
-      heureLocale: ev.heureLocale, heureCorrigee, decalageSecondes, horlogeSuspecte,
-      statut: motif ? "refuse" : "valide", motifRefus: motif,
+    const passageId = await repo.inserer(client, {
+      badgeId,
+      eleveId,
+      pointId: ev.pointId,
+      appareilId,
+      evenementLocalId: id,
+      heureLocale: ev.heureLocale,
+      heureCorrigee,
+      decalageSecondes,
+      horlogeSuspecte,
+      statut: motif ? "refuse" : "valide",
+      motifRefus: motif,
     });
-    if (!insere) {
+    if (!passageId) {
       await client.query("ROLLBACK");
       return { evenementLocalId: id, statut: "doublon" };
     }
     await client.query("COMMIT");
+
+    // Après l'enregistrement : une erreur de détection ne doit jamais faire perdre un scan.
+    await evaluerApresEnregistrement({
+      id: passageId,
+      eleveId,
+      pointId: ev.pointId,
+      heureCorrigee,
+      statut: motif ? "refuse" : "valide",
+      motif,
+    });
+
     return motif
       ? { evenementLocalId: id, statut: "refuse", motif }
       : { evenementLocalId: id, statut: "accepte" };

@@ -50,15 +50,16 @@ export interface NouveauPassage {
 }
 
 export async function inserer(client: PoolClient, p: NouveauPassage) {
-  const r = await client.query(
+  const r = await client.query<{ id: string }>(
     `INSERT INTO passages (badge_id, eleve_id, point_id, appareil_id, evenement_local_id,
        heure_locale, heure_corrigee, decalage_secondes, horloge_suspecte, statut, motif_refus)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-     ON CONFLICT (appareil_id, evenement_local_id) DO NOTHING`,
+     ON CONFLICT (appareil_id, evenement_local_id) DO NOTHING
+     RETURNING id`,
     [p.badgeId, p.eleveId, p.pointId, p.appareilId, p.evenementLocalId, p.heureLocale, p.heureCorrigee,
      p.decalageSecondes, p.horlogeSuspecte, p.statut, p.motifRefus],
   );
-  return (r.rowCount ?? 0) > 0;
+  return r.rows[0]?.id;
 }
 
 export async function listerPoints() {
