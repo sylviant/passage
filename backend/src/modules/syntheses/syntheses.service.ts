@@ -44,30 +44,44 @@ async function journaliser(statut: string, tIn = 0, tOut = 0) {
 
 type Appel = (c: Chiffres) => Promise<{ texte: string; tIn: number; tOut: number }>;
 
-// Appel réel au modèle. Il ne reçoit que des chiffres déjà calculés.
-const appelAnthropic: Appel = async (c) => {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+// Appel réel au modèle (API compatible OpenAI, ici Groq). Il ne reçoit que des chiffres déjà calculés.
+const appelModele: Appel = async (c) => {
+  const res = await fetch(config.LLM_URL, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "x-api-key": config.ANTHROPIC_API_KEY,
-      "anthropic-version": "2023-06-01",
+      authorization: `Bearer ${config.LLM_API_KEY}`,
     },
     body: JSON.stringify({
       model: config.SYNTHESE_MODELE,
-      max_tokens: 300,
-      system:
-        'Tu rédiges une phrase de synthèse en français pour un chef d\'établissement. Utilise UNIQUEMENT les nombres fournis, sans en calculer ni en inventer. Réponds seulement par un JSON {"texte": "..."}.',
-      messages: [{ role: "user", content: JSON.stringify(c) }],
+      max_tokens: 1500,
+      reasoning_effort: "low",
+      temperature: 0,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content:
+            'Tu rédiges une phrase de synthèse en français pour un chef d\'établissement. Utilise UNIQUEMENT les nombres fournis, sans en calculer ni en inventer. Réponds seulement par un JSON {"texte": "..."}.',
+        },
+        { role: "user", content: JSON.stringify(c) },
+      ],
     }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = (await res.json()) as { content: { text?: string }[]; usage: { input_tokens: number; output_tokens: number } };
-  return { texte: data.content?.[0]?.text ?? "", tIn: data.usage.input_tokens, tOut: data.usage.output_tokens };
+  const data = (await res.json()) as {
+    choices: { message: { content?: string } }[];
+    usage: { prompt_tokens: number; completion_tokens: number };
+  };
+  return {
+    texte: data.choices?.[0]?.message?.content ?? "",
+    tIn: data.usage?.prompt_tokens ?? 0,
+    tOut: data.usage?.completion_tokens ?? 0,
+  };
 };
 
-let appel: Appel = appelAnthropic;
+let appel: Appel = appelModele;
 export const definirAppel = (a: Appel) => {
   appel = a;
 };
@@ -94,7 +108,7 @@ export async function synthese(classe: string, jour: string) {
   let origine: "modele" | "gabarit" = "gabarit";
   let chemin = "gabarit_sans_cle";
 
-  if (config.ANTHROPIC_API_KEY) {
+  if (config.LLM_API_KEY) {
     if ((await appelsDuJour()) >= config.SYNTHESE_PLAFOND_APPELS_PAR_JOUR) {
       await journaliser("plafond");
       chemin = "gabarit_plafond_atteint";
