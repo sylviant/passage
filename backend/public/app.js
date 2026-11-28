@@ -185,6 +185,64 @@ $("btn-scanner").addEventListener("click", () => {
   if (navigator.onLine) synchroniser();
 });
 
+
+// --- Caméra : lecture du QR, le code part dans la même file que la saisie ---
+let flux = null;
+let boucle = null;
+const dejaLus = new Map();
+
+function mettreEnFile(codes) {
+  const pointId = $("point").value;
+  if (!pointId) return message("Aucun point de contrôle disponible");
+  const file = lire(K.file, []);
+  for (const code of codes) {
+    file.push({ evenementLocalId: crypto.randomUUID(), code, pointId, heureLocale: maintenant().toISOString() });
+  }
+  ecrire(K.file, file);
+  majFile();
+  if (navigator.onLine) synchroniser();
+}
+
+async function demarrerCamera() {
+  try {
+    flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  } catch {
+    return message("Caméra indisponible ou refusée : utilisez la saisie des codes");
+  }
+  const video = $("video");
+  const canvas = $("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  video.srcObject = flux;
+  video.hidden = false;
+  $("btn-camera-stop").hidden = false;
+  await video.play();
+
+  boucle = setInterval(() => {
+    if (!video.videoWidth) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    ctx.drawImage(video, 0, 0);
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const r = jsQR(img.data, img.width, img.height);
+    if (!r || !r.data.startsWith("v1.")) return;
+    if (Date.now() - (dejaLus.get(r.data) ?? 0) < 5000) return; // évite de relire le même QR en boucle
+    dejaLus.set(r.data, Date.now());
+    mettreEnFile([r.data]);
+    message("Badge lu");
+  }, 250);
+}
+
+function arreterCamera() {
+  clearInterval(boucle);
+  if (flux) flux.getTracks().forEach((t) => t.stop());
+  flux = null;
+  $("video").hidden = true;
+  $("btn-camera-stop").hidden = true;
+}
+$("btn-camera").addEventListener("click", demarrerCamera);
+$("btn-camera-stop").addEventListener("click", arreterCamera);
+
+
 function resume(resultats) {
   const compte = {};
   for (const r of resultats) {
@@ -313,6 +371,38 @@ $("btn-synth").addEventListener("click", async () => {
   try {
     const r = await api("GET", `/api/syntheses?classe=${encodeURIComponent($("synth-classe").value)}&jour=${encodeURIComponent($("synth-jour").value)}`);
     $("synth-texte").textContent = `${r.texte} (origine : ${r.origine}, chemin : ${r.chemin})`;
+  } catch (err) {
+    message(err.message);
+  }
+});
+
+// --- Responsable : itinéraire d'une classe (du lundi au vendredi) ---
+let brouillon = [];
+async function chargerPointsItineraire() {
+  const points = await api("GET", "/api/passages/points");
+  remplirListe($("it-point"), points.map((p) => [p.id, p.libelle]));
+}
+function afficherBrouillon() {
+  $("it-brouillon").textContent = brouillon.map((f, i) => `${i + 1}. ${f.libelle} ${f.heureDebut}-${f.heureFin}`).join("\n");
+}
+$("it-ajouter").addEventListener("click", () => {
+  const select = $("it-point");
+  brouillon.push({
+    pointId: select.value,
+    libelle: select.selectedOptions[0]?.textContent ?? "",
+    heureDebut: $("it-debut").value,
+    heureFin: $("it-fin").value,
+    jours: [1, 2, 3, 4, 5],
+  });
+  afficherBrouillon();
+});
+$("it-enregistrer").addEventListener("click", async () => {
+  try {
+    const fenetres = brouillon.map(({ pointId, heureDebut, heureFin, jours }) => ({ pointId, heureDebut, heureFin, jours }));
+    const r = await api("PUT", `/api/itineraires/classe/${encodeURIComponent($("it-classe").value)}`, { fenetres });
+    message(`Itinéraire enregistré pour ${r.eleves} élève(s)`);
+    brouillon = [];
+    afficherBrouillon();
   } catch (err) {
     message(err.message);
   }

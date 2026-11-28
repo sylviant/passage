@@ -26,6 +26,12 @@
 
 <section id="vue-agent" hidden>
     <h2>Scan des badges</h2>
+
+    <button id="btn-camera" type="button">Scanner avec la caméra</button>
+    <button id="btn-camera-stop" type="button" hidden>Arrêter la caméra</button>
+    <video id="video" playsinline muted hidden width="300"></video>
+    <canvas id="canvas" hidden></canvas>
+
     <label>Point de contrôle <select id="point"></select></label>
     <label>Codes lus (un par ligne) <textarea id="codes" rows="5"></textarea></label>
     <button id="btn-scanner">Enregistrer les scans</button>
@@ -88,8 +94,18 @@
     <label>Jour <input id="synth-jour" type="date"></label>
     <button id="btn-synth">Générer</button>
     <p id="synth-texte"></p>
+
+    <h2>Itinéraire d'une classe</h2>
+    <label>Classe <input id="it-classe" value="6eA"></label>
+    <label>Point <select id="it-point"></select></label>
+    <label>Début <input id="it-debut" type="time" value="07:00"></label>
+    <label>Fin <input id="it-fin" type="time" value="07:45"></label>
+    <button id="it-ajouter" type="button">Ajouter la fenêtre</button>
+    <button id="it-enregistrer" type="button">Enregistrer pour la classe</button>
+    <pre id="it-brouillon"></pre>
 </section>
 
+<script src="/jsQR.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

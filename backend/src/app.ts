@@ -8,6 +8,7 @@ import { passagesRouter } from "./modules/passages/passages.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
 import { anomaliesRouter, exceptionsRouter, messagesRouter } from "./modules/anomalies/anomalies.routes.js";
+import { itinerairesRouter, pointsRouter } from "./modules/itineraires/itineraires.routes.js";
 
 const dossierPublic = fileURLToPath(new URL("../public", import.meta.url));
 
@@ -38,6 +39,8 @@ export function createApp() {
     app.use("/api/anomalies", anomaliesRouter);
     app.use("/api/exceptions", exceptionsRouter);
     app.use("/api/messages", messagesRouter);
+      app.use("/api/points-controle", pointsRouter);
+      app.use("/api/itineraires", itinerairesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: "INTROUVABLE" });
