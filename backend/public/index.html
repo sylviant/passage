@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passage</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+    <h1>Passage</h1>
+    <span id="reseau"></span>
+    <button id="deconnexion" hidden>Déconnexion</button>
+</header>
+<p id="message" role="status"></p>
+
+<section id="vue-login" hidden>
+    <h2>Connexion</h2>
+    <form id="form-login">
+        <label>Identifiant <input id="identifiant" autocomplete="username" required></label>
+        <label>Mot de passe <input id="mot-de-passe" type="password" autocomplete="current-password" required></label>
+        <button type="submit">Se connecter</button>
+    </form>
+</section>
+
+<section id="vue-agent" hidden>
+    <h2>Scan des badges</h2>
+    <label>Point de contrôle <select id="point"></select></label>
+    <label>Codes lus (un par ligne) <textarea id="codes" rows="5"></textarea></label>
+    <button id="btn-scanner">Enregistrer les scans</button>
+    <label>Décalage d'horloge simulé en minutes (démonstration) <input id="decalage" type="number" value="0"></label>
+    <label>Démonstration de la synchronisation
+        <select id="mode-demo">
+            <option value="aucun">Normale</option>
+            <option value="interrompre">Interrompre après le 1er lot</option>
+            <option value="perte">Perdre l'accusé du 1er lot</option>
+        </select>
+    </label>
+    <p>En attente d'envoi : <strong id="nb-file">0</strong></p>
+    <button id="btn-sync">Synchroniser maintenant</button>
+    <pre id="journal-sync"></pre>
+</section>
+
+<section id="vue-parent" hidden>
+    <h2>Mes enfants</h2>
+    <label>Enfant <select id="enfant"></select></label>
+    <button id="btn-badge">Afficher le badge</button>
+    <div id="zone-badge" hidden>
+        <img id="qr" alt="Code du badge" width="240" height="240">
+        <p>Code : <code id="code-texte"></code></p>
+        <p id="validite"></p>
+    </div>
+    <h3>Passages</h3>
+    <table>
+        <thead><tr><th>Élève</th><th>Point</th><th>Heure</th></tr></thead>
+        <tbody id="passages-parent"></tbody>
+    </table>
+</section>
+
+<section id="vue-responsable" hidden>
+    <h2>Passages</h2>
+    <button id="btn-rafraichir">Rafraîchir</button>
+    <table>
+        <thead><tr><th>Élève</th><th>Point</th><th>Heure</th><th>Statut</th><th>Motif</th><th>Horloge</th></tr></thead>
+        <tbody id="passages-resp"></tbody>
+    </table>
+</section>
+
+<script src="/app.js"></script>
+</body>
+</html>

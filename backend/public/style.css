@@ -1,0 +1,9 @@
+body { font-family: system-ui, sans-serif; color: #000; background: #fff; margin: 0 auto; max-width: 900px; padding: 1rem; }
+header { display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid #000; }
+label { display: block; margin: 0.75rem 0; }
+input, select, textarea, button { font: inherit; padding: 0.4rem; }
+textarea { width: 100%; box-sizing: border-box; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #000; padding: 0.3rem 0.5rem; text-align: left; }
+code { word-break: break-all; }
+pre { white-space: pre-wrap; border: 1px solid #000; padding: 0.5rem; min-height: 3rem; }
