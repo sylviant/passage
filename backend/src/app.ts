@@ -1,15 +1,29 @@
 import express from "express";
 import helmet from "helmet";
+import { fileURLToPath } from "node:url";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { badgesRouter } from "./modules/badges/badges.routes.js";
+import { passagesRouter } from "./modules/passages/passages.routes.js";
 import { studentsRouter } from "./modules/students/students.routes.js";
 import { usersRouter } from "./modules/users/users.routes.js";
+
+const dossierPublic = fileURLToPath(new URL("../public", import.meta.url));
 
 export function createApp() {
   const app = express();
   app.disable("x-powered-by");
-  app.use(helmet());
+  // HTTPS forcé et HSTS désactivés : l'application tourne en HTTP sur localhost. À réactiver derrière HTTPS.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: { ...helmet.contentSecurityPolicy.getDefaultDirectives(), "upgrade-insecure-requests": null },
+      },
+      hsts: false,
+    }),
+  );
   app.use(express.json({ limit: "100kb" }));
+  app.use(express.static(dossierPublic));
 
   app.get("/health", (_req, res) => {
     res.json({ status: "ok" });
@@ -18,6 +32,8 @@ export function createApp() {
   app.use("/api/auth", createAuthRouter());
   app.use("/api/utilisateurs", usersRouter);
   app.use("/api/eleves", studentsRouter);
+  app.use("/api/badges", badgesRouter);
+  app.use("/api/passages", passagesRouter);
 
   app.use((_req, res) => {
     res.status(404).json({ erreur: "INTROUVABLE" });
