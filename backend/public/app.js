@@ -1,5 +1,15 @@
 "use strict";
 
+
+const LIBELLES = {
+  absence: "Passage attendu absent",
+  hors_fenetre: "Passage hors horaire",
+  point_absent_itineraire: "Point non prévu",
+  double_scan: "Double lecture",
+  badge_inactif: "Badge désactivé",
+};
+
+
 const $ = (id) => document.getElementById(id);
 const TAILLE_LOT = 5;
 const K = {
@@ -254,8 +264,23 @@ async function afficherBadge() {
 $("btn-badge").addEventListener("click", afficherBadge);
 
 async function chargerPassagesParent() {
-  const liste = await api("GET", "/api/passages");
-  remplirTableau($("passages-parent"), liste.map((p) => [p.eleve, p.point, heure(p.heure_corrigee)]));
+  const [passages, anomalies] = await Promise.all([api("GET", "/api/passages"), api("GET", "/api/anomalies")]);
+  remplirTableau($("passages-parent"), passages.map((p) => [p.eleve, p.point, heure(p.heure_corrigee)]));
+  remplirTableau($("anomalies-parent"), anomalies.map((a) => [a.eleve, LIBELLES[a.type] ?? a.type, a.jour]));
+}
+
+async function chargerPassagesResponsable() {
+  const [passages, anomalies, messages] = await Promise.all([
+    api("GET", "/api/passages"),
+    api("GET", "/api/anomalies"),
+    api("GET", "/api/messages"),
+  ]);
+  remplirTableau(
+    $("passages-resp"),
+    passages.map((p) => [p.eleve, p.point, heure(p.heure_corrigee), p.statut, p.motif_refus, p.horloge_suspecte ? "décalée" : ""]),
+  );
+  remplirTableau($("anomalies-resp"), anomalies.map((a) => [a.eleve, LIBELLES[a.type] ?? a.type, a.jour, heure(a.cree_le)]));
+  remplirTableau($("messages-resp"), messages.map((m) => [m.eleve, m.destinataire, m.texte, m.etat, m.motif_non_envoi]));
 }
 
 // --- Responsable ---
@@ -275,6 +300,10 @@ window.addEventListener("online", () => {
 });
 window.addEventListener("offline", majReseau);
 setInterval(synchroniser, 15000);
+
+setInterval(() => {
+  if (lire(K.user, null)?.role === "responsable") chargerPassagesResponsable().catch(() => undefined);
+}, 10000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
 majReseau();
 demarrer().catch((err) => message(err.message));
